@@ -1,7 +1,10 @@
 package handler
 
 import (
-	_ "myGram/docs"
+	_ "embed"
+	"os"
+
+	"myGram/docs"
 	"myGram/infra/config"
 	"myGram/infra/database"
 
@@ -28,6 +31,9 @@ import (
 
 //	@host		localhost:8080
 //	@BasePath	/
+
+//go:embed reference.html
+var reference []byte
 
 func StartApp() {
 
@@ -57,6 +63,13 @@ func StartApp() {
 	app := gin.Default()
 
 	// swagger
+	docs.SwaggerInfo.Title = "MyGram API"
+	docs.SwaggerInfo.Version = "1.0"
+	docs.SwaggerInfo.BasePath = "/"
+	docs.SwaggerInfo.Description = "Register a user, log in, then enter Bearer followed by your token under Authorize."
+	app.GET("/", func(c *gin.Context) {
+		c.Data(200, "text/html; charset=utf-8", reference)
+	})
 	app.GET("/swagger/*any", ginSwagger.WrapHandler(swaggoFile.Handler))
 
 	// routing
@@ -99,5 +112,5 @@ func StartApp() {
 		socialMedias.DELETE("/:socialMediaId", authService.Authentication(), authService.AuthorizationSocialMedia(), socialMediaHandler.DeleteSocialMedia)
 	}
 
-	app.Run(":" + config.AppConfig().Port)
+	app.Run(os.Getenv("APP_HOST") + ":" + config.AppConfig().Port)
 }
